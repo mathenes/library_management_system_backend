@@ -13,4 +13,17 @@ RSpec.describe User, type: :model do
       expect(user.role).to eq('member')
     end
   end
+
+  describe 'password validations' do
+    # Devise's :validatable adds presence/confirmation/length validations
+    it { should validate_presence_of(:password).on(:create) }
+    it { should validate_confirmation_of(:password) }
+    it { should validate_length_of(:password).is_at_least(6).on(:create) }
+
+    it 'requires password_confirmation on create' do
+      user = User.new(email: 'user@example.com', password: 'password123')
+      expect(user).not_to be_valid
+      expect(user.errors[:password_confirmation]).to be_present
+    end
+  end
 end
