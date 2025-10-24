@@ -2,7 +2,8 @@ module Api
   module V1
     class BaseController < ActionController::API
       include ActionController::Cookies
-      include Api::V1::TokenAuthenticatable
+      include TokenAuthenticatable
+      include PaginationMetadata
 
       before_action :authenticate_api_user!
 

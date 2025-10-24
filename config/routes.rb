@@ -17,6 +17,8 @@ Rails.application.routes.draw do
       end
 
       get "profile", to: "profile#show"
+
+      resources :books, only: [ :index ]
     end
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
