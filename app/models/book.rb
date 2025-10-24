@@ -18,10 +18,18 @@ class Book < ApplicationRecord
 
   # Callbacks
   before_validation :normalize_isbn
+  before_destroy :check_if_borrowed, prepend: true
 
   private
 
   def normalize_isbn
     self.isbn = isbn.to_s.gsub(/[^0-9X]/i, "").upcase if isbn.present?
+  end
+
+  def check_if_borrowed
+    return unless borrowings.active.exists?
+
+    errors.add(:borrowings, "book cannot be deleted (it's currently borrowed)")
+    throw :abort
   end
 end
