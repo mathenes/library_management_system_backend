@@ -430,4 +430,297 @@ RSpec.describe "Api::V1::Books", type: :request do
       end
     end
   end
+
+  describe "PATCH/PUT /api/v1/books/:id" do
+    let(:librarian) do
+      User.create!(
+        email: "librarian_update@example.com",
+        password: "password123",
+        password_confirmation: "password123",
+        role: :librarian
+      )
+    end
+
+    let!(:existing_book) do
+      Book.create!(
+        title: "Original Title",
+        author: "Original Author",
+        genre: "Original Genre",
+        isbn: "9780111111111",
+        total_copies: 5
+      )
+    end
+
+    let(:update_params) do
+      {
+        book: {
+          title: "Updated Title",
+          author: "Updated Author",
+          genre: "Updated Genre",
+          total_copies: 10
+        }
+      }
+    end
+
+    def authenticate_librarian
+      post "/api/v1/sign_in", params: {
+        email: librarian.email,
+        password: "password123"
+      }
+    end
+
+    include_examples "librarian only endpoint", :patch, -> { "/api/v1/books/#{existing_book.id}" }, -> { update_params }
+
+    context "when authenticated as librarian" do
+      before do
+        librarian
+        authenticate_librarian
+      end
+
+      context "with valid parameters" do
+        it "updates the book" do
+          patch "/api/v1/books/#{existing_book.id}", params: update_params
+          existing_book.reload
+          expect(existing_book.title).to eq("Updated Title")
+          expect(existing_book.author).to eq("Updated Author")
+          expect(existing_book.genre).to eq("Updated Genre")
+          expect(existing_book.total_copies).to eq(10)
+        end
+
+        it "returns http success" do
+          patch "/api/v1/books/#{existing_book.id}", params: update_params
+          expect(response).to have_http_status(:success)
+        end
+
+        it "returns the updated book with JSON:API structure" do
+          patch "/api/v1/books/#{existing_book.id}", params: update_params
+          expect(json_response['data']).to have_key('id')
+          expect(json_response['data']).to have_key('type')
+          expect(json_response['data']).to have_key('attributes')
+          expect(json_response['data']['type']).to eq('book')
+        end
+
+        it "returns the book with updated attributes" do
+          patch "/api/v1/books/#{existing_book.id}", params: update_params
+          attributes = json_response['data']['attributes']
+          expect(attributes['title']).to eq("Updated Title")
+          expect(attributes['author']).to eq("Updated Author")
+          expect(attributes['genre']).to eq("Updated Genre")
+          expect(attributes['total_copies']).to eq(10)
+        end
+
+        it "keeps the same ISBN" do
+          patch "/api/v1/books/#{existing_book.id}", params: update_params
+          attributes = json_response['data']['attributes']
+          expect(attributes['isbn']).to eq("9780111111111")
+        end
+
+        it "does not change the book count" do
+          expect {
+            patch "/api/v1/books/#{existing_book.id}", params: update_params
+          }.not_to change(Book, :count)
+        end
+      end
+
+      context "with partial updates" do
+        it "updates only the title" do
+          patch "/api/v1/books/#{existing_book.id}", params: {
+            book: { title: "Only Title Changed" }
+          }
+          existing_book.reload
+          expect(existing_book.title).to eq("Only Title Changed")
+          expect(existing_book.author).to eq("Original Author")
+          expect(existing_book.genre).to eq("Original Genre")
+        end
+
+        it "updates only the total_copies" do
+          patch "/api/v1/books/#{existing_book.id}", params: {
+            book: { total_copies: 20 }
+          }
+          existing_book.reload
+          expect(existing_book.total_copies).to eq(20)
+          expect(existing_book.title).to eq("Original Title")
+        end
+
+        it "updates only the genre" do
+          patch "/api/v1/books/#{existing_book.id}", params: {
+            book: { genre: "Mystery" }
+          }
+          existing_book.reload
+          expect(existing_book.genre).to eq("Mystery")
+          expect(existing_book.author).to eq("Original Author")
+        end
+      end
+
+      context "with invalid parameters" do
+        context "when title is blank" do
+          before do
+            patch "/api/v1/books/#{existing_book.id}", params: {
+              book: { title: "" }
+            }
+          end
+
+          it "does not update the book" do
+            existing_book.reload
+            expect(existing_book.title).to eq("Original Title")
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns validation errors" do
+            expect(json_response['errors']).to include("Title can't be blank")
+          end
+        end
+
+        context "when author is blank" do
+          before do
+            patch "/api/v1/books/#{existing_book.id}", params: {
+              book: { author: "" }
+            }
+          end
+
+          it "does not update the book" do
+            existing_book.reload
+            expect(existing_book.author).to eq("Original Author")
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns validation errors" do
+            expect(json_response['errors']).to include("Author can't be blank")
+          end
+        end
+
+        context "when isbn is invalid" do
+          before do
+            patch "/api/v1/books/#{existing_book.id}", params: {
+              book: { isbn: "invalid-isbn" }
+            }
+          end
+
+          it "does not update the book" do
+            existing_book.reload
+            expect(existing_book.isbn).to eq("9780111111111")
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns validation errors" do
+            expect(json_response['errors']).to include("Isbn must be a valid ISBN-10 or ISBN-13 format")
+          end
+        end
+
+        context "when isbn is duplicated with another book" do
+          let!(:another_book) do
+            Book.create!(
+              title: "Another Book",
+              author: "Another Author",
+              isbn: "9780222222222",
+              total_copies: 3
+            )
+          end
+
+          before do
+            patch "/api/v1/books/#{existing_book.id}", params: {
+              book: { isbn: "9780222222222" }
+            }
+          end
+
+          it "does not update the book" do
+            existing_book.reload
+            expect(existing_book.isbn).to eq("9780111111111")
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns validation errors" do
+            expect(json_response['errors']).to include("Isbn has already been taken")
+          end
+        end
+
+        context "when total_copies is negative" do
+          before do
+            patch "/api/v1/books/#{existing_book.id}", params: {
+              book: { total_copies: -1 }
+            }
+          end
+
+          it "does not update the book" do
+            existing_book.reload
+            expect(existing_book.total_copies).to eq(5)
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns validation errors" do
+            expect(json_response['errors']).to include("Total copies must be greater than or equal to 0")
+          end
+        end
+
+        context "when total_copies is not an integer" do
+          before do
+            patch "/api/v1/books/#{existing_book.id}", params: {
+              book: { total_copies: 5.5 }
+            }
+          end
+
+          it "does not update the book" do
+            existing_book.reload
+            expect(existing_book.total_copies).to eq(5)
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns validation errors" do
+            expect(json_response['errors']).to include("Total copies must be an integer")
+          end
+        end
+
+        context "with multiple validation errors" do
+          before do
+            patch "/api/v1/books/#{existing_book.id}", params: {
+              book: {
+                title: "",
+                author: "",
+                total_copies: -5
+              }
+            }
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns all validation errors" do
+            errors = json_response['errors']
+            expect(errors).to include("Title can't be blank")
+            expect(errors).to include("Author can't be blank")
+            expect(errors).to include("Total copies must be greater than or equal to 0")
+          end
+        end
+      end
+
+      context "when book does not exist" do
+        before do
+          patch "/api/v1/books/99999", params: update_params
+        end
+
+        it "returns not found status" do
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+    end
+  end
 end

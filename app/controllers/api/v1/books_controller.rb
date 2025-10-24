@@ -1,7 +1,7 @@
 module Api
   module V1
     class BooksController < BaseController
-      before_action :authenticate_librarian!, only: [ :create ]
+      before_action :authenticate_librarian!, only: [ :create, :update ]
 
       def index
         books = Book.page(params[:page]).per(per_page)
@@ -12,6 +12,15 @@ module Api
       def create
         book = Book.new(book_params)
         if book.save
+          render json: BookSerializer.new(book).serializable_hash
+        else
+          render json: { errors: book.errors.full_messages }, status: :unprocessable_entity
+        end
+      end
+
+      def update
+        book = Book.find(params[:id])
+        if book.update(book_params)
           render json: BookSerializer.new(book).serializable_hash
         else
           render json: { errors: book.errors.full_messages }, status: :unprocessable_entity
