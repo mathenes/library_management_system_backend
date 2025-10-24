@@ -723,4 +723,139 @@ RSpec.describe "Api::V1::Books", type: :request do
       end
     end
   end
+
+  describe "DELETE /api/v1/books/:id" do
+    let(:librarian) do
+      User.create!(
+        email: "librarian_delete@example.com",
+        password: "password123",
+        password_confirmation: "password123",
+        role: :librarian
+      )
+    end
+
+    let!(:book_to_delete) do
+      Book.create!(
+        title: "Book to Delete",
+        author: "Delete Author",
+        genre: "Test Genre",
+        isbn: "9780333333333",
+        total_copies: 3
+      )
+    end
+
+    def authenticate_librarian
+      post "/api/v1/sign_in", params: {
+        email: librarian.email,
+        password: "password123"
+      }
+    end
+
+    include_examples "librarian only endpoint", :delete, -> { "/api/v1/books/#{book_to_delete.id}" }
+
+    context "when authenticated as librarian" do
+      before do
+        librarian
+        authenticate_librarian
+      end
+
+      context "with existing book" do
+        it "deletes the book" do
+          expect {
+            delete "/api/v1/books/#{book_to_delete.id}"
+          }.to change(Book, :count).by(-1)
+        end
+
+        it "returns ok status" do
+          delete "/api/v1/books/#{book_to_delete.id}"
+          expect(response).to have_http_status(:ok)
+        end
+
+        it "returns no content in body" do
+          delete "/api/v1/books/#{book_to_delete.id}"
+          expect(response.body).to be_empty
+        end
+
+        it "removes the book from the database" do
+          book_id = book_to_delete.id
+          delete "/api/v1/books/#{book_id}"
+          expect(Book.find_by(id: book_id)).to be_nil
+        end
+
+        it "actually destroys the record" do
+          book_id = book_to_delete.id
+          delete "/api/v1/books/#{book_id}"
+          expect { Book.find(book_id) }.to raise_error(ActiveRecord::RecordNotFound)
+        end
+      end
+
+      context "when deleting multiple books" do
+        let!(:book1) do
+          Book.create!(
+            title: "Book 1",
+            author: "Author 1",
+            isbn: "9780444444444",
+            total_copies: 2
+          )
+        end
+
+        let!(:book2) do
+          Book.create!(
+            title: "Book 2",
+            author: "Author 2",
+            isbn: "9780555555555",
+            total_copies: 2
+          )
+        end
+
+        it "deletes only the specified book" do
+          delete "/api/v1/books/#{book1.id}"
+
+          expect(Book.find_by(id: book1.id)).to be_nil
+          expect(Book.find_by(id: book2.id)).not_to be_nil
+        end
+
+        it "can delete books sequentially" do
+          expect {
+            delete "/api/v1/books/#{book1.id}"
+            delete "/api/v1/books/#{book2.id}"
+          }.to change(Book, :count).by(-2)
+        end
+      end
+
+      context "when book does not exist" do
+        before do
+          delete "/api/v1/books/99999"
+        end
+
+        it "returns not found status" do
+          expect(response).to have_http_status(:not_found)
+        end
+
+        it "does not change book count" do
+          initial_count = Book.count
+          begin
+            delete "/api/v1/books/99998"
+          rescue ActiveRecord::RecordNotFound
+            # Expected to raise, we just want to verify count doesn't change
+          end
+          expect(Book.count).to eq(initial_count)
+        end
+      end
+
+      context "when trying to delete the same book twice" do
+        it "returns not found on second attempt" do
+          book_id = book_to_delete.id
+
+          # First deletion succeeds
+          delete "/api/v1/books/#{book_id}"
+          expect(response).to have_http_status(:ok)
+
+          # Second deletion should fail
+          delete "/api/v1/books/#{book_id}"
+          expect(response).to have_http_status(:not_found)
+        end
+      end
+    end
+  end
 end
