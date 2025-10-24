@@ -1,4 +1,7 @@
 class Book < ApplicationRecord
+  # Associations
+  has_many :borrowings, dependent: :destroy
+
   # Validations
   validates :title, presence: true, length: { maximum: 255 }
   validates :author, presence: true, length: { maximum: 100 }
