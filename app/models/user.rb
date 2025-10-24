@@ -6,6 +6,9 @@ class User < ApplicationRecord
 
   enum :role, { member: 0, librarian: 1 }, default: :member
 
+  # Associations
+  has_many :borrowings, dependent: :destroy
+
   validates :password_confirmation, presence: true, on: :create
 
   # API Token methods - delegates to ApiToken service

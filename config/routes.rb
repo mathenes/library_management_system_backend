@@ -19,6 +19,7 @@ Rails.application.routes.draw do
       get "profile", to: "profile#show"
 
       resources :books, only: [ :index, :create, :update, :destroy ]
+      resources :borrowings, only: [ :create ]
     end
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
