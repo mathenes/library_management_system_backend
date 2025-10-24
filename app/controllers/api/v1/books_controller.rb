@@ -2,18 +2,9 @@ module Api
   module V1
     class BooksController < BaseController
       def index
-        books = Book.page(params[:page])
+        books = Book.page(params[:page]).per(per_page)
 
-        render json: {
-          data: books,
-          meta: {
-            current_page: books.current_page,
-            next_page: books.next_page,
-            prev_page: books.prev_page,
-            total_pages: books.total_pages,
-            total_count: books.total_count
-          }
-        }
+        render json: BookSerializer.new(books).serializable_hash.merge(meta: pagination_metadata(books))
       end
     end
   end
