@@ -23,8 +23,16 @@ module Api
         end
       end
 
+      def authenticate_librarian!
+        render_forbidden unless current_api_user.librarian?
+      end
+
       def render_unauthorized
         render json: { error: "Unauthorized" }, status: :unauthorized
+      end
+
+      def render_forbidden
+        render json: { error: "Forbidden access" }, status: :forbidden
       end
     end
   end
