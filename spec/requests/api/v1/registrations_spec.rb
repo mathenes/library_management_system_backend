@@ -52,5 +52,17 @@ RSpec.describe "Api::V1::Registrations", type: :request do
         expect(json_response['errors']).to include(/Email has already been taken/)
       end
     end
+
+    context "security" do
+      it "ignores role parameter and assigns default role" do
+        post "/api/v1/sign_up", params: valid_params.merge(role: 'admin')
+
+        expect(response).to have_http_status(:created)
+        expect(json_response['role']).to eq('member')
+
+        user = User.find(json_response['id'])
+        expect(user.role).to eq('member')
+      end
+    end
   end
 end
