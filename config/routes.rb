@@ -1,5 +1,24 @@
 Rails.application.routes.draw do
-  devise_for :users
+  # Set up Devise mapping at the top level
+  devise_for :users,
+    skip: :all,
+    controllers: {
+      sessions: "api/v1/sessions",
+      registrations: "api/v1/registrations"
+    }
+
+  namespace :api do
+    namespace :v1 do
+      # Define only the routes we actually use with proper Devise mapping
+      devise_scope :user do
+        post   "sign_in",  to: "sessions#create",      as: :user_session
+        delete "sign_out", to: "sessions#destroy",     as: :destroy_user_session
+        post   "sign_up",  to: "registrations#create", as: :user_registration
+      end
+
+      get "profile", to: "profile#show"
+    end
+  end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
