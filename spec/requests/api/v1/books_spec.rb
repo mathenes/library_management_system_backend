@@ -187,43 +187,246 @@ RSpec.describe "Api::V1::Books", type: :request do
       end
     end
 
-    context "when not authenticated" do
-      before { get "/api/v1/books" }
+    include_examples "authenticated endpoint", :get, "/api/v1/books"
+  end
 
-      it "returns unauthorized status" do
-        expect(response).to have_http_status(:unauthorized)
-      end
-
-      it "returns an error message" do
-        expect(json_response['error']).to eq("Unauthorized")
-      end
-
-      it "does not return books data" do
-        expect(json_response).not_to have_key('data')
-      end
+  describe "POST /api/v1/books" do
+    let(:librarian) do
+      User.create!(
+        email: "librarian@example.com",
+        password: "password123",
+        password_confirmation: "password123",
+        role: :librarian
+      )
     end
 
-    context "with expired token" do
-      before do
-        token = user.generate_api_token!
-        user.update!(api_token_expires_at: 1.hour.ago)
-        cookies[:api_token] = token
-        get "/api/v1/books"
-      end
-
-      it "returns unauthorized status" do
-        expect(response).to have_http_status(:unauthorized)
-      end
+    let(:valid_book_params) do
+      {
+        book: {
+          title: "New Book",
+          author: "New Author",
+          genre: "Fiction",
+          isbn: "9780123456789",
+          total_copies: 10
+        }
+      }
     end
 
-    context "with invalid token" do
+    def authenticate_librarian
+      post "/api/v1/sign_in", params: {
+        email: librarian.email,
+        password: "password123"
+      }
+    end
+
+    include_examples "librarian only endpoint", :post, "/api/v1/books", -> { valid_book_params }
+
+    context "when authenticated as librarian" do
       before do
-        cookies[:api_token] = "invalid:token"
-        get "/api/v1/books"
+        librarian
+        authenticate_librarian
       end
 
-      it "returns unauthorized status" do
-        expect(response).to have_http_status(:unauthorized)
+      context "with valid parameters" do
+        it "creates a new book" do
+          expect {
+            post "/api/v1/books", params: valid_book_params
+          }.to change(Book, :count).by(1)
+        end
+
+        it "returns http success" do
+          post "/api/v1/books", params: valid_book_params
+          expect(response).to have_http_status(:success)
+        end
+
+        it "returns the created book with JSON:API structure" do
+          post "/api/v1/books", params: valid_book_params
+          expect(json_response['data']).to have_key('id')
+          expect(json_response['data']).to have_key('type')
+          expect(json_response['data']).to have_key('attributes')
+          expect(json_response['data']['type']).to eq('book')
+        end
+
+        it "returns the book with correct attributes" do
+          post "/api/v1/books", params: valid_book_params
+          attributes = json_response['data']['attributes']
+          expect(attributes['title']).to eq("New Book")
+          expect(attributes['author']).to eq("New Author")
+          expect(attributes['genre']).to eq("Fiction")
+          expect(attributes['isbn']).to eq("9780123456789")
+          expect(attributes['total_copies']).to eq(10)
+        end
+
+        it "persists the book to the database" do
+          post "/api/v1/books", params: valid_book_params
+          book = Book.last
+          expect(book.title).to eq("New Book")
+          expect(book.author).to eq("New Author")
+          expect(book.genre).to eq("Fiction")
+          expect(book.isbn).to eq("9780123456789")
+          expect(book.total_copies).to eq(10)
+        end
+      end
+
+      context "with invalid parameters" do
+        context "when title is missing" do
+          before do
+            post "/api/v1/books", params: {
+              book: valid_book_params[:book].except(:title)
+            }
+          end
+
+          it "does not create a new book" do
+            expect(Book.where(isbn: "9780123456789")).not_to exist
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns validation errors" do
+            expect(json_response['errors']).to include("Title can't be blank")
+          end
+        end
+
+        context "when author is missing" do
+          before do
+            post "/api/v1/books", params: {
+              book: valid_book_params[:book].except(:author)
+            }
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns validation errors" do
+            expect(json_response['errors']).to include("Author can't be blank")
+          end
+        end
+
+        context "when isbn is missing" do
+          before do
+            post "/api/v1/books", params: {
+              book: valid_book_params[:book].except(:isbn)
+            }
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns validation errors" do
+            expect(json_response['errors']).to include("Isbn can't be blank")
+          end
+        end
+
+        context "when isbn is invalid" do
+          before do
+            post "/api/v1/books", params: {
+              book: valid_book_params[:book].merge(isbn: "invalid-isbn")
+            }
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns validation errors" do
+            expect(json_response['errors']).to include("Isbn must be a valid ISBN-10 or ISBN-13 format")
+          end
+        end
+
+        context "when isbn already exists" do
+          before do
+            Book.create!(
+              title: "Existing Book",
+              author: "Existing Author",
+              isbn: "9780123456789",
+              total_copies: 5
+            )
+            post "/api/v1/books", params: valid_book_params
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns validation errors" do
+            expect(json_response['errors']).to include("Isbn has already been taken")
+          end
+        end
+
+        context "when total_copies is missing" do
+          before do
+            post "/api/v1/books", params: {
+              book: valid_book_params[:book].except(:total_copies)
+            }
+          end
+
+          it "creates the book with default value" do
+            expect(response).to have_http_status(:success)
+          end
+
+          it "uses default value of 1 for total_copies" do
+            expect(json_response['data']['attributes']['total_copies']).to eq(1)
+          end
+        end
+
+        context "when total_copies is negative" do
+          before do
+            post "/api/v1/books", params: {
+              book: valid_book_params[:book].merge(total_copies: -1)
+            }
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns validation errors" do
+            expect(json_response['errors']).to include("Total copies must be greater than or equal to 0")
+          end
+        end
+
+        context "when total_copies is not an integer" do
+          before do
+            post "/api/v1/books", params: {
+              book: valid_book_params[:book].merge(total_copies: 5.5)
+            }
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns validation errors" do
+            expect(json_response['errors']).to include("Total copies must be an integer")
+          end
+        end
+
+        context "with multiple validation errors" do
+          before do
+            post "/api/v1/books", params: {
+              book: {
+                genre: "Fiction",
+                total_copies: -5
+              }
+            }
+          end
+
+          it "returns unprocessable entity status" do
+            expect(response).to have_http_status(:unprocessable_entity)
+          end
+
+          it "returns all validation errors" do
+            errors = json_response['errors']
+            expect(errors).to include("Title can't be blank")
+            expect(errors).to include("Author can't be blank")
+            expect(errors).to include("Isbn can't be blank")
+            expect(errors).to include("Total copies must be greater than or equal to 0")
+          end
+        end
       end
     end
   end
