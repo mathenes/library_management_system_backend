@@ -105,6 +105,97 @@ RSpec.describe Book, type: :model do
         expect { book.valid? }.not_to raise_error
       end
     end
+
+    describe '#check_if_borrowed' do
+      let(:user) { User.create!(email: 'test@example.com', password: 'password123', password_confirmation: 'password123', role: 'member') }
+      let!(:book) { described_class.create!(valid_attributes) }
+
+      context 'when the book has active borrowings' do
+        before do
+          Borrowing.create!(
+            user: user,
+            book: book,
+          )
+        end
+
+        it 'prevents deletion of the book' do
+          expect(book.destroy).to be_falsey
+        end
+
+        it 'adds an error to the book' do
+          book.destroy
+          expect(book.errors[:borrowings]).to include("book cannot be deleted (it's currently borrowed)")
+        end
+
+        it 'does not delete the book from the database' do
+          expect {
+            book.destroy
+          }.not_to change(described_class, :count)
+        end
+      end
+
+      context 'when the book has no active borrowings' do
+        it 'allows deletion of the book' do
+          expect(book.destroy).to be_truthy
+        end
+
+        it 'deletes the book from the database' do
+          expect {
+            book.destroy
+          }.to change(described_class, :count).by(-1)
+        end
+      end
+
+      context 'when the book has returned borrowings' do
+        before do
+          Borrowing.create!(
+            user: user,
+            book: book,
+            due_date: 14.days.from_now,
+            returned_at: Time.current
+          )
+        end
+
+        it 'allows deletion of the book' do
+          expect(book.destroy).to be_truthy
+        end
+
+        it 'deletes the book from the database' do
+          expect {
+            book.destroy
+          }.to change(described_class, :count).by(-1)
+        end
+      end
+
+      context 'when the book has multiple borrowings (some active, some returned)' do
+        before do
+          # Create an active borrowing
+          Borrowing.create!(
+            user: user,
+            book: book,
+            due_date: 14.days.from_now
+          )
+
+          # Create a returned borrowing
+          another_user = User.create!(email: 'another@example.com', password: 'password123', password_confirmation: 'password123', role: 'member')
+          Borrowing.create!(
+            user: another_user,
+            book: book,
+            due_date: 14.days.from_now,
+            returned_at: Time.current
+          )
+        end
+
+        it 'prevents deletion of the book' do
+          expect(book.destroy).to be_falsey
+        end
+
+        it 'adds an error to the book' do
+          book.destroy
+          expect(book.errors[:borrowings]).to include("book cannot be deleted (it's currently borrowed)")
+        end
+      end
+    end
   end
 
   describe 'database constraints' do
