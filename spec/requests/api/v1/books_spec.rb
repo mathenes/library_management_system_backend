@@ -281,7 +281,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -297,7 +297,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -313,7 +313,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -329,7 +329,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -349,7 +349,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -381,7 +381,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -397,7 +397,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -416,7 +416,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns all validation errors" do
@@ -566,7 +566,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -587,7 +587,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -608,7 +608,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -638,7 +638,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -659,7 +659,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -680,7 +680,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -700,7 +700,7 @@ RSpec.describe "Api::V1::Books", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns all validation errors" do

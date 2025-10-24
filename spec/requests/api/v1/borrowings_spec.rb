@@ -170,7 +170,7 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
         end
 
         it "returns unprocessable entity status" do
-          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response).to have_http_status(:unprocessable_content)
         end
 
         it "returns validation errors" do
@@ -193,7 +193,7 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -217,7 +217,7 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -236,7 +236,7 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -255,7 +255,7 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
           end
 
           it "returns unprocessable entity status" do
-            expect(response).to have_http_status(:unprocessable_entity)
+            expect(response).to have_http_status(:unprocessable_content)
           end
 
           it "returns validation errors" do
@@ -377,7 +377,7 @@ RSpec.describe "Api::V1::Borrowings", type: :request do
             }
           }
 
-          expect(response).to have_http_status(:unprocessable_entity)
+          expect(response).to have_http_status(:unprocessable_content)
           expect(json_response['errors']).to include('Book is not available for borrowing (no copies available)')
           expect(last_copy_book.reload.total_copies).to eq(0)
         end
