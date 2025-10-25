@@ -8,6 +8,8 @@ class Borrowing < ApplicationRecord
   scope :active, -> { where(returned_at: nil) }
   scope :for_book, ->(book_id) { where(book_id: book_id) }
   scope :for_user, ->(user_id) { where(user_id: user_id) }
+  scope :due_today, -> { where(due_date: Date.current.beginning_of_day..Date.current.end_of_day) }
+  scope :overdue, -> { where("due_date < ?", Date.current.beginning_of_day) }
 
   # Validations
   validate :book_available, on: :create
