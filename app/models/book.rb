@@ -20,6 +20,17 @@ class Book < ApplicationRecord
   before_validation :normalize_isbn
   before_destroy :check_if_borrowed, prepend: true
 
+  # Scopes
+  scope :search, ->(query) {
+    return all if query.blank?
+
+    where(
+      "LOWER(title) LIKE :query OR LOWER(author) LIKE :query OR LOWER(genre) LIKE :query",
+      query: "%#{query.downcase}%"
+    )
+  }
+
+
   private
 
   def normalize_isbn

@@ -22,6 +22,7 @@ Rails.application.routes.draw do
       resources :borrowings, only: [ :create ] do
         resource :return, only: [ :update ]
       end
+      resources :search, only: [ :index ]
     end
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
