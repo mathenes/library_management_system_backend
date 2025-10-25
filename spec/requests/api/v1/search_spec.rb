@@ -39,7 +39,7 @@ RSpec.describe "Api::V1::Search", type: :request do
 
           expect(response).to have_http_status(:ok)
           titles = json_response['data'].map { |book| book['attributes']['title'] }
-          expect(titles).to eq(["The Great Gatsby"])
+          expect(titles).to eq([ "The Great Gatsby" ])
         end
 
         it "returns books with partial title match" do
@@ -141,7 +141,7 @@ RSpec.describe "Api::V1::Search", type: :request do
 
           expect(response).to have_http_status(:ok)
           expect(json_response['meta']).to include(
-            'current_page', 'next_page', 'prev_page', 
+            'current_page', 'next_page', 'prev_page',
             'total_pages', 'total_count', 'per_page'
           )
         end
@@ -168,7 +168,7 @@ RSpec.describe "Api::V1::Search", type: :request do
 
           expect(response).to have_http_status(:ok)
           book_data = json_response['data'].first
-          
+
           expect(book_data).to include('id', 'type', 'attributes')
           expect(book_data['type']).to eq('book')
           expect(book_data['attributes']).to include(
