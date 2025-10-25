@@ -31,7 +31,7 @@ RSpec.describe "Api::V1::Registrations", type: :request do
       it "returns error for missing password confirmation" do
         post "/api/v1/sign_up", params: valid_params.except(:password_confirmation)
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
         expect(json_response).to have_key('errors')
       end
 
@@ -40,7 +40,7 @@ RSpec.describe "Api::V1::Registrations", type: :request do
           password_confirmation: 'different'
         )
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
         expect(json_response).to have_key('errors')
       end
 
@@ -48,7 +48,7 @@ RSpec.describe "Api::V1::Registrations", type: :request do
         User.create!(valid_params)
         post "/api/v1/sign_up", params: valid_params
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
         expect(json_response['errors']).to include(/Email has already been taken/)
       end
     end

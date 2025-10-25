@@ -9,7 +9,7 @@ module Api
         if borrowing.save
           render json: BorrowingSerializer.new(borrowing).serializable_hash
         else
-          render json: { errors: borrowing.errors.full_messages }, status: :unprocessable_entity
+          render json: { errors: borrowing.errors.full_messages }, status: :unprocessable_content
         end
       end
 

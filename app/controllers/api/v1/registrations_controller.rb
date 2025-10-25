@@ -7,7 +7,7 @@ module Api
         if user.save
           render json: { id: user.id, email: user.email, role: user.role }, status: :created
         else
-          render json: { errors: user.errors.full_messages }, status: :unprocessable_entity
+          render json: { errors: user.errors.full_messages }, status: :unprocessable_content
         end
       end
 
