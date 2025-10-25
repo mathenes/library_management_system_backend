@@ -143,8 +143,73 @@ COVERAGE=true bundle exec rspec
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/v1/borrowings` | Borrow a book |
-| PATCH/PUT | `/api/v1/borrowings/:id/return` | Return a borrowed book |
+| POST | `/api/v1/borrowings` | Borrow a book (librarian only) |
+| PATCH/PUT | `/api/v1/borrowings/:id/return` | Return a borrowed book (librarian only) |
+
+### Search
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/search` | Search books by title, author, or ISBN (paginated) |
+
+### Librarian Dashboard
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/librarian/dashboard` | Get dashboard statistics and overdue books (librarian only) |
+
+## API Endpoint Details
+
+### Search Endpoint
+
+**GET** `/api/v1/search`
+
+Search for books by title, author, or ISBN. Supports pagination.
+
+**Query Parameters:**
+- `query` (required): Search term to match against book title, author, or ISBN
+- `page` (optional): Page number for pagination (default: 1)
+- `per_page` (optional): Number of results per page (default: 10, max: 50)
+
+**Example Request:**
+```bash
+GET /api/v1/search?query=ruby&page=1&per_page=10
+```
+
+**Response:**
+Returns paginated book results with metadata.
+
+### Librarian Dashboard
+
+**GET** `/api/v1/librarian/dashboard`
+
+Provides dashboard statistics for librarians including book counts, overdue information, and member details.
+
+**Authentication:** Requires librarian role
+
+**Response:**
+```json
+{
+  "total_books": 1250,
+  "total_borrowed_books": 87,
+  "books_due_today": 12,
+  "members_with_overdue_books": [
+    {
+      "id": 123,
+      "email": "user@example.com",
+      "overdue_books": [
+        {
+          "id": 456,
+          "title": "Book Title",
+          "author": "Author Name",
+          "due_date": "2025-10-20",
+          "days_overdue": 4
+        }
+      ]
+    }
+  ]
+}
+```
 
 ## Development Tools
 
