@@ -23,6 +23,10 @@ Rails.application.routes.draw do
         resource :return, only: [ :update ]
       end
       resources :search, only: [ :index ]
+
+      namespace :librarian do
+        resources :dashboard, only: [ :index ]
+      end
     end
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
